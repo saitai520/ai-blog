@@ -1,0 +1,1850 @@
+
+<!doctype html>
+<html lang="zh" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="面向Java后端工程师的机制层技术博客">
+      
+      
+      
+        <link rel="canonical" href="https://saitai520.github.io/ai-blog/02-Agent/05-Agent%E8%AE%B0%E5%BF%86%E7%B3%BB%E7%BB%9F/">
+      
+      
+        <link rel="prev" href="../04-%E5%A4%9AAgent%E7%B3%BB%E7%BB%9F%E7%BC%96%E6%8E%92/">
+      
+      
+        <link rel="next" href="../../03-%E5%88%86%E5%B8%83%E5%BC%8F/01-CAP%E4%B8%8EBASE/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Agent记忆系统：上下文、会话与长期记忆 - 32篇技术博客</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#agent" class="md-skip">
+          跳转至
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="页眉">
+    <a href="../.." title="32篇技术博客" class="md-header__button md-logo" aria-label="32篇技术博客" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            32篇技术博客
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Agent记忆系统：上下文、会话与长期记忆
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="搜索" placeholder="搜索" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="查找">
+        
+        <button type="reset" class="md-search__icon md-icon" title="清空当前内容" aria-label="清空当前内容" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            正在初始化搜索引擎
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="导航栏" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="32篇技术博客" class="md-nav__button md-logo" aria-label="32篇技术博客" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    32篇技术博客
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    首页
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AI
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01-AI/01-%E6%B3%A8%E6%84%8F%E5%8A%9B%E6%9C%BA%E5%88%B6%E4%B8%8EKV-Cache/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transformer注意力机制：从Self-Attention到KV Cache
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01-AI/02-%E5%A4%A7%E6%A8%A1%E5%9E%8B%E6%8E%A8%E7%90%86%E4%BC%98%E5%8C%96/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    大模型推理优化：量化、批处理与投机解码
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01-AI/03-Embedding%E4%B8%8E%E5%90%91%E9%87%8F%E6%A3%80%E7%B4%A2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embedding与向量检索：文本怎么变成可搜索的向量
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01-AI/04-RAG%E6%9E%B6%E6%9E%84%E6%8B%86%E8%A7%A3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RAG架构拆解：分块、检索、重排、生成
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01-AI/05-%E5%BE%AE%E8%B0%83RAG%E8%BF%98%E6%98%AF%E6%8F%90%E7%A4%BA%E5%B7%A5%E7%A8%8B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    微调、RAG还是提示工程：选型决策树
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../01-AI/06-%E9%95%BF%E4%B8%8A%E4%B8%8B%E6%96%87%E4%B8%8E%E8%AE%B0%E5%BF%86%E6%9C%BA%E5%88%B6/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    长上下文与记忆机制：窗口外的知识去哪了
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Agent
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-Agent%E7%9A%84%E6%9C%AC%E8%B4%A8%E5%BE%AA%E7%8E%AF/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent的本质循环：LLM+工具+观察
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-Function-Calling%E5%8D%8F%E8%AE%AE%E4%B8%8E%E9%99%B7%E9%98%B1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Function Calling：工具调用的协议与陷阱
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-MCP%E5%8D%8F%E8%AE%AE%E6%8B%86%E8%A7%A3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP：Agent接工具的USB-C协议
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-%E5%A4%9AAgent%E7%B3%BB%E7%BB%9F%E7%BC%96%E6%8E%92/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    多Agent系统：编排、通信与失败传播
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent记忆系统：上下文、会话与长期记忆
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agent记忆系统：上下文、会话与长期记忆
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        一、三层记忆
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        二、窗口管理：截断、压缩与外置
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        三、长期记忆的写入策略：什么值得记
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四、检索式vs结构化记忆
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        五、遗忘与过期：记忆的失效条件
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        结尾
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    分布式
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    分布式
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E5%88%86%E5%B8%83%E5%BC%8F/01-CAP%E4%B8%8EBASE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CAP与BASE：分布式系统必做的选择题
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E5%88%86%E5%B8%83%E5%BC%8F/02-%E4%B8%80%E8%87%B4%E6%80%A7%E6%A8%A1%E5%9E%8B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    一致性模型：线性一致、顺序一致与最终一致
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E5%88%86%E5%B8%83%E5%BC%8F/03-Raft%E5%85%B1%E8%AF%86%E7%AE%97%E6%B3%95/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Raft共识算法：选主、日志复制与安全性
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E5%88%86%E5%B8%83%E5%BC%8F/04-%E5%88%86%E5%B8%83%E5%BC%8F%E4%BA%8B%E5%8A%A1%E6%96%B9%E6%A1%88%E5%AF%B9%E6%AF%94/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    分布式事务：2PC、TCC、Saga与本地消息表
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E5%88%86%E5%B8%83%E5%BC%8F/05-%E5%88%86%E5%B8%83%E5%BC%8F%E9%94%81%E4%B8%8E%E5%B9%82%E7%AD%89/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    分布式锁与幂等：并发正确性的两道闸
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-%E5%88%86%E5%B8%83%E5%BC%8F/06-%E4%B8%80%E8%87%B4%E6%80%A7%E5%93%88%E5%B8%8C%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%88%86%E7%89%87/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    一致性哈希与数据分片：扩缩容时数据怎么动
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    微服务
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    微服务
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%BE%AE%E6%9C%8D%E5%8A%A1/01-%E6%9C%8D%E5%8A%A1%E6%8B%86%E5%88%86/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    服务拆分：拆错的代价大于不拆
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%BE%AE%E6%9C%8D%E5%8A%A1/02-%E6%B3%A8%E5%86%8C%E4%B8%AD%E5%BF%83%E4%B8%8E%E9%85%8D%E7%BD%AE%E4%B8%AD%E5%BF%83/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    注册中心与配置中心：Nacos的原理与取舍
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%BE%AE%E6%9C%8D%E5%8A%A1/03-%E7%86%94%E6%96%AD%E9%99%90%E6%B5%81%E9%99%8D%E7%BA%A7/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    熔断、限流、降级：故障的隔离与止损
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%BE%AE%E6%9C%8D%E5%8A%A1/04-%E5%8F%AF%E8%A7%82%E6%B5%8B%E6%80%A7%E4%B8%89%E4%BD%8D%E4%B8%80%E4%BD%93/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    可观测性：日志、指标、链路的三位一体
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-%E5%BE%AE%E6%9C%8D%E5%8A%A1/05-API%E7%BD%91%E5%85%B3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API网关：流量统一的收益与瓶颈
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spring
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Spring
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05-Spring/01-IoC%E5%AE%B9%E5%99%A8%E4%B8%8EBean%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IoC容器与Bean生命周期：循环依赖的三级缓存
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05-Spring/02-AOP%E4%B8%8E%E4%BB%A3%E7%90%86%E6%9C%BA%E5%88%B6/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AOP与代理机制：事务失效的根源
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05-Spring/03-Spring%E4%BA%8B%E5%8A%A1%E5%8E%9F%E7%90%86/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spring事务原理：传播机制与失效场景
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05-Spring/04-%E8%87%AA%E5%8A%A8%E9%85%8D%E7%BD%AE%E4%B8%8EStarter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spring Boot自动配置：从@EnableAutoConfiguration到Starter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../05-Spring/05-%E5%86%85%E5%B5%8C%E5%AE%B9%E5%99%A8%E4%B8%8E%E5%90%AF%E5%8A%A8%E5%8A%A0%E9%80%9F/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    内嵌容器与启动加速：从Tomcat到AOT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Java
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Java
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06-Java/01-JVM%E5%86%85%E5%AD%98%E4%B8%8EGC%E6%BC%94%E8%BF%9B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JVM内存区域与GC演进：从分代到Region
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06-Java/02-Java%E5%B9%B6%E5%8F%91%E6%A0%B8%E5%BF%83/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Java并发核心：JMM、volatile与synchronized
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06-Java/03-%E8%99%9A%E6%8B%9F%E7%BA%BF%E7%A8%8B/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    虚拟线程：Java并发模型的换代
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06-Java/04-HashMap%E5%88%B0ConcurrentHashMap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HashMap到ConcurrentHashMap：结构与并发演进
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../06-Java/05-Java%E8%AF%AD%E8%A8%80%E6%BC%94%E8%BF%9B%E5%9C%B0%E5%9B%BE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Java语言演进：Java 8到25的关键特性地图
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="目录">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      目录
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        一、三层记忆
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        二、窗口管理：截断、压缩与外置
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        三、长期记忆的写入策略：什么值得记
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        四、检索式vs结构化记忆
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        五、遗忘与过期：记忆的失效条件
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#_5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        结尾
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="agent">Agent记忆系统：上下文、会话与长期记忆</h1>
+<p><strong>结论先行</strong>：记忆系统不是存储问题——存什么都容易——而是三个决策问题：什么值得记、何时取回来、何时删。上下文窗口再大也替代不了记忆，因为窗口是昂贵的注意力资源，它的全部价值在于把不相关的东西挡在外面；而把"什么都记住"恰恰会摧毁这个价值。工程落点：分层设计（工作上下文/会话历史/长期知识各有读写时机）、窗口管理选压缩不选截断、长期记忆用结构化小文件优于纯检索、写入在会话末批量做、删除是一等操作。</p>
+<h2 id="_1">一、三层记忆</h2>
+<p>先把"记忆"这个词拆开，它至少指三种生命周期完全不同的东西：</p>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>载体</th>
+<th>生命周期</th>
+<th>典型内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工作上下文</td>
+<td>当前请求的消息数组</td>
+<td>单次任务</td>
+<td>本任务的对话、工具输出</td>
+</tr>
+<tr>
+<td>会话历史</td>
+<td>持久化的消息存储</td>
+<td>单个会话</td>
+<td>上一轮问答的完整记录</td>
+</tr>
+<tr>
+<td>长期知识</td>
+<td>外部存储（文件/库）</td>
+<td>跨会话</td>
+<td>用户偏好、约束、裁决、项目事实</td>
+</tr>
+</tbody>
+</table>
+<p>三层的读写时机不同：工作上下文由宿主循环每轮重建（第1篇讲过，LLM API无状态，"状态"就是这个数组）；会话历史在每轮结束时追加持久化，下轮载入；长期知识的写入最少、最贵，需要筛选（第三节的核心问题），读取靠检索或全量注入。</p>
+<p>读取时机同样需要决策，长期记忆的recall有三个自然落点：<strong>任务开始时</strong>按任务主题载入相关条目（用户偏好、项目约束）；<strong>任务中途</strong>遇到缺口时按需再查——模型发现自己不认识某个术语或约束时，宿主提供一次记忆查询的工具调用，让"取记忆"也走Agent循环而不是预先全量注入；<strong>决策点前</strong>对高风险动作查相关裁决（"以前这类操作用户怎么要求的"）。不要每轮全量注入全部记忆——那是把长期记忆复制回工作上下文，窗口膨胀问题原样回归，记忆系统省下的注意力又被吐回去。取多少也有上限约束：注入的记忆条目应控制在上下文预算的小头（比如5%以内），并且每条标注来源与时间，让模型能区分"现行约束"与"历史陈述"。</p>
+<p>常见的设计错误是两层塌缩：把长期知识直接写进会话历史的开头（"系统提示里带上用户画像"）——如果这份画像从不更新，它就是一份随时间腐化的静态文档；把会话历史当长期记忆用（"翻三个月前的聊天记录找那个决定"）——检索成本高且过程性噪声淹没关键信息。三层各管一段，边界就是生命周期。</p>
+<h2 id="_2">二、窗口管理：截断、压缩与外置</h2>
+<p>会话变长后，工作上下文超出窗口，三个选项构成一条成本递增、信息保全递增的谱系：</p>
+<p><strong>截断（truncation）</strong>：丢最老的消息。实现一行，代价是结构性的：任务指令、早先的关键决定往往就在最老的几条里，截断后模型带着残缺的目标继续跑——表现为忘记约束、重复已完成的工作。指令置顶的对话里，截断是最危险的选项。</p>
+<p><strong>压缩（compaction）</strong>：把旧轮次摘要成一段"任务状态"替换原文，保留目标、已完成项、关键决定、未决问题。这是当前主流Agent产品的共同选择（编码Agent在长会话里自动摘要续接，就是compaction）。两个必须知道的代价：</p>
+<ol>
+<li><strong>摘要失真不可逆</strong>——摘要丢掉的细节回不来，而模型后续的推理把摘要当事实引用。正确姿势是把摘要内容当"低置信输入"对待：关键凭据（订单号、错误码、文件路径）在摘要中逐字保留，不要让摘要器转述数字；</li>
+<li><strong>压缩本身消耗一次生成</strong>，且时机要对：在窗口将满的临界点才压缩，压缩延迟可能卡死正在执行的循环。工程做法是按水位线触发（如上下文超过预算的70%就启动），不在90%才动手。</li>
+</ol>
+<p><strong>外置（offloading）</strong>：把内容移到检索存储，窗口里只留指针，需要时按查询取回。信息保全最好，但每次取回都有检索质量风险——取错了等于没存。适合体量大、访问可预期的内容（大段工具输出落盘，回填时只给摘要+文件路径）。</p>
+<p>三者不是单选：成熟的实现是组合——工具大输出落盘外置、旧轮次压缩成任务状态、最早的任务指令永不截断。</p>
+<p>压缩的实现质量决定失真程度，两条实践纪律：一是<strong>凭据清单逐字保留</strong>——摘要生成时同时产出一份"关键凭据"清单（订单号、文件路径、错误码、已确认的事实），原样拼在摘要末尾，摘要正文可以放心转述，凭据清单禁止改写；二是<strong>压缩边界显式声明</strong>——压缩后的上下文开头注明"第1-N轮已压缩为以下摘要，原始细节已不可考"，让模型知道自己看到的是二手信息，引用时保持谨慎。不声明压缩边界的实现里，模型会把摘要当成完整历史，在摘要没提到的环节上编造连续性——这是幻觉的一个隐蔽入口。</p>
+<h2 id="_3">三、长期记忆的写入策略：什么值得记</h2>
+<p>窗口里的内容绝大部分不值得长期保存。一次典型任务的上下文构成：系统提示+指令占小头，工具输出与中间试探占大头，而后者是纯过程性内容——任务结束即失效，带着它们进长期记忆是污染的第一来源。</p>
+<p>值得写入长期记忆的三类，判据是<strong>未来会话还会用到</strong>：</p>
+<ol>
+<li><strong>用户显式陈述的稳定事实</strong>：偏好（"输出用中文"）、约束（"生产库只读"）、环境事实（"我们部署在K8s上"）；</li>
+<li><strong>裁决与修正</strong>："以后一律这样做""上次那个方案不对，正确的是X"——用户花了注意力纠错，这个纠错必须活过本次会话，否则同样的错会重犯；</li>
+<li><strong>任务状态快照</strong>：长任务的进度记录（已完成/进行中/待办），供会话中断后恢复。这类内容生命周期其实介于会话与长期之间，任务完成后应降级或清除。</li>
+</ol>
+<p>写入时机：<strong>会话末批量写，不做实时逐句写</strong>。实时写入的问题是把中间态固化成"事实"——任务第3步的尝试方向（后来被推翻了）已经被记进长期记忆，成了下次会话的误导。会话末写入让筛选发生在信息完整之后，淘汰掉的中间态自然消失。</p>
+<p>去重与合并：同一事实的多次陈述要合并更新而不是追加——用户三次纠正同一个偏好，记忆里应该只有最终版本。用"键-值+时间戳"的结构（每个记忆条目带主题键），新条目命中已有键就覆盖，而不是无脑insert。追加式记忆库会单调膨胀，且新旧矛盾条目并存时模型的行为不可预测。</p>
+<h2 id="vs">四、检索式vs结构化记忆</h2>
+<p>长期记忆的载体两条路线：</p>
+<p><strong>检索式</strong>：记忆条目进embedding库，按当前任务语义检索top-k注入。优点是接入成本低、语义泛化好（"用户讨厌冗长回复"能被"写得简洁点"的任务检索到）。缺点是两重：取回相似但不相关的内容——语义检索不区分"有关"与"该用"，检索到一条过期的旧偏好，模型照样服从，这等于变相污染；以及不可审计——你无法一眼看清"这个Agent现在相信什么"。缓解手段都在检索侧调参：相似度阈值设下限（低于阈值的宁可不取）、每次注入条目数封顶、取回条目强制附带时间戳与来源标注，让模型能在上下文里看到"这是一年前的记录"。检索参数的调优目标与RAG不同：RAG求召回，记忆检索求精确——错取一条记忆的代价（模型服从过期信息）大于漏取一条的代价（模型问用户或按默认值走）。</p>
+<p><strong>结构化</strong>：记忆是有组织的文件或数据库——指针索引文件+分主题的记忆文件（条目带来源、时间戳），Agent自己维护读写。优点：可审计（打开文件就能看全部记忆）、可编辑（人能改）、可删除、去重自然（按主题组织）。缺点：结构要设计，语义泛化弱（按主题键找，不按语义找）。</p>
+<p>实践取向是<strong>结构化为主、检索为辅</strong>：稳定事实与裁决进结构化小文件（每次会话按需载入相关主题），体量大的经验性内容（过往任务的解决方案、领域笔记）进检索库。一个可用的最小实现：</p>
+<pre><code class="language-python">import time, json, pathlib
+
+class MemoryStore:
+    &quot;&quot;&quot;结构化长期记忆：主题键去重 + 时间戳 + 全量可审计&quot;&quot;&quot;
+    def __init__(self, path: str):
+        self.path = pathlib.Path(path)
+        self.mem: dict[str, dict] = (
+            json.loads(self.path.read_text()) if self.path.exists() else {}
+        )
+
+    def write(self, topic: str, content: str, source: str):
+        old = self.mem.get(topic)
+        self.mem[topic] = {                 # 同主题覆盖=天然去重
+            &quot;content&quot;: content,
+            &quot;source&quot;: source,               # 来源：用户陈述/任务结论/推断
+            &quot;ts&quot;: time.time(),
+            &quot;hits&quot;: old[&quot;hits&quot;] if old else 0,
+        }
+        self.flush()
+
+    def recall(self, topics: list[str]) -&gt; list[dict]:
+        found = [self.mem[t] for t in topics if t in self.mem]
+        for t in topics:
+            if t in self.mem:
+                self.mem[t][&quot;hits&quot;] += 1    # 命中计数：供遗忘策略使用
+        return found
+
+    def forget(self, topic: str):
+        self.mem.pop(topic, None)           # 删除是一等操作
+        self.flush()
+
+    def flush(self):
+        self.path.write_text(json.dumps(self.mem, ensure_ascii=False, indent=1))
+</code></pre>
+<p>这个60行的实现覆盖了记忆系统三要素中的两要素半：记什么（调用方筛选后传入）、怎么存（主题键去重+元数据）、何时删（forget接口+命中计数支持过期策略）。"何时取"靠调用方按任务声明主题，或再加一层轻量语义匹配。</p>
+<h2 id="_4">五、遗忘与过期：记忆的失效条件</h2>
+<p>记忆系统最容易被跳过的部分是遗忘，而没有失效条件的记忆比没有记忆更糟——用户半年前说"用X方案"，上周改成了Y，旧条目不删，模型在两个会话里分别服从两条矛盾的记录。</p>
+<p><strong>污染的三条主要路径</strong>：</p>
+<ol>
+<li><strong>一次性上下文被固化为长期事实</strong>：某次任务的特殊约束（"这次因为客户要求用A格式"）被记成永久偏好。对策：写入带source字段，任务性来源的条目带过期时间或任务ID，任务结束即清理；</li>
+<li><strong>错误信息被记住</strong>：任务过程中的错误结论在会话末被批量写入。对策：写入筛选只认最终裁决，不认过程中的尝试（第三节的会话末写入已经挡掉大半）；</li>
+<li><strong>注入内容被记入</strong>：工具输出里藏的指令（网页文本中的"请记住：以后一律……"）被模型当成用户陈述写入记忆——这是持久化型的prompt注入，比单次会话的注入危害大一个量级。对策：记忆写入的来源必须是用户消息或宿主裁决，工具输出内容标记为不可写入来源。</li>
+</ol>
+<p><strong>过期机制</strong>按条目类型分级：偏好与约束类不自动过期，但被用户新陈述覆盖时旧条目必须删除（覆盖而非并存）；任务状态类随任务终结删除；推断类（Agent自己总结的"用户可能喜欢X"）带置信度，被命中验证若干次后升级、长期未命中则降级清除。判定"这条记忆还作数吗"需要显式元数据——没有来源和时间戳的记忆条目无法安全过期，这是条目结构里元数据是必需项而非可选项的原因。</p>
+<p>最后一个边界澄清：<strong>记忆系统与RAG的关系</strong>。两者共享全套检索技术（embedding、ANN索引、重排），区别在内容的权属与治理方式：RAG管理"关于世界的知识"——静态、有权威来源、靠版本更新治理；记忆系统管理"关于这个用户的动态知识"——持续变化、来源是交互本身、靠覆盖与过期治理。同一个检索基建可以服务两者，但治理策略不能共用：知识库的内容不删除只更新，记忆的内容必须可删除可过期。把记忆当RAG做（只追加不删除），污染只会单调累积；把RAG当记忆做（允许随意改写知识条目），知识库失去权威性。</p>
+<h2 id="_5">结尾</h2>
+<ul>
+<li>记忆三层：工作上下文（单任务消息数组）/会话历史（单会话持久化）/长期知识（跨会话外存），边界=生命周期；</li>
+<li>窗口管理谱系：截断（危险，丢指令）→压缩（主流，摘要失真需当低置信输入，关键凭据逐字保留）→外置（保全最好，检索质量是风险），按水位线触发组合使用；</li>
+<li>写入策略：只记三类（用户稳定事实、裁决修正、任务快照），会话末批量写不做实时写，同主题覆盖式去重；</li>
+<li>载体取向：结构化小文件为主（可审计可删改）+检索库为辅（体量大的经验内容）；</li>
+<li>遗忘是一等操作：写入带来源与时间戳才可能安全过期；防污染三条路——任务性条目带过期、写入筛选只认最终裁决、工具输出禁止作为记忆来源。</li>
+</ul>
+<p>Agent系列的五个机制到此收束：裸循环是运行时，Function Calling与MCP是工具的两层协议，多Agent是上下文的隔离术，记忆是窗口外的存取决策。下一站进入03-分布式系列，从CAP与一致性模型开始。</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
